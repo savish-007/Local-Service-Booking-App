@@ -1,0 +1,98 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String   @id @default(cuid())
+  name            String
+  email           String   @unique
+  passwordHash    String
+  role            String   @default("CUSTOMER")
+  phone           String?
+  city            String   @default("Mumbai")
+  address         String?
+  bio             String?
+  experienceYears Int      @default(0)
+  verified        Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  services         Service[]
+  customerBookings Booking[] @relation("CustomerBookings")
+  providerBookings Booking[] @relation("ProviderBookings")
+  reviewsGiven     Review[]  @relation("CustomerReviews")
+}
+
+model Service {
+  id           String   @id @default(cuid())
+  providerId   String
+  provider     User     @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  title        String
+  category     String
+  description  String
+  price        Int
+  priceUnit    String   @default("per session")
+  durationMins Int      @default(120)
+  city         String   @default("Mumbai")
+  timeSlots    String   @default("08:00,10:00,12:00,14:00,16:00,18:00,20:00")
+  highlights   String   @default("")
+  isActive     Boolean  @default(true)
+  ratingAvg    Float    @default(0)
+  reviewCount  Int      @default(0)
+  bookingCount Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  bookings Booking[]
+  reviews  Review[]
+
+  @@index([category, city])
+  @@index([providerId])
+}
+
+model Booking {
+  id            String   @id @default(cuid())
+  serviceId     String
+  service       Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  customerId    String
+  customer      User     @relation("CustomerBookings", fields: [customerId], references: [id], onDelete: Cascade)
+  providerId    String
+  provider      User     @relation("ProviderBookings", fields: [providerId], references: [id], onDelete: Cascade)
+  bookingDate   String
+  timeSlot      String
+  address       String
+  city          String
+  notes         String?
+  status        String   @default("PENDING")
+  totalAmount   Int
+  paymentMethod String   @default("UPI")
+  paymentStatus String   @default("PAID")
+  paymentRef    String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  review Review?
+
+  @@index([serviceId, bookingDate])
+  @@index([customerId])
+  @@index([providerId])
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  bookingId  String   @unique
+  booking    Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  serviceId  String
+  service    Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  customerId String
+  customer   User     @relation("CustomerReviews", fields: [customerId], references: [id], onDelete: Cascade)
+  rating     Int
+  comment    String
+  createdAt  DateTime @default(now())
+
+  @@index([serviceId])
+}
